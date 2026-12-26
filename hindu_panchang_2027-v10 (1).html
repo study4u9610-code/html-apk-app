@@ -1037,4 +1037,104 @@
     });
   </script>
 </body>
+  <div id="onboarding-modal" style="position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,0.72);padding:16px;font-family:system-ui,sans-serif;">
+  <div style="width:100%;max-width:380px;background:#fff;color:#111;border-radius:18px;padding:22px;box-shadow:0 12px 32px rgba(0,0,0,0.25);">
+    <h2 style="margin:0 0 6px;font-size:20px;">Welcome to HinduPanchang</h2>
+    <p style="margin:0 0 16px;font-size:14px;color:#444;">Please provide your name and optionally save your profile photo.</p>
+
+    <label style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;">Your Name</label>
+    <input id="user-name-input" type="text" placeholder="Enter your name" style="width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid #ccc;border-radius:10px;font-size:15px;margin-bottom:14px;">
+
+    <label style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;">Profile Photo (Optional)</label>
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:18px;">
+      <img id="avatar-preview" src="" alt="Preview" style="width:58px;height:58px;border-radius:50%;object-fit:cover;background:#eee;display:none;">
+      <input id="user-photo-input" type="file" accept="image/*" style="font-size:13px;">
+    </div>
+
+    <button id="save-profile-btn" type="button" style="width:100%;padding:12px;border:0;border-radius:10px;background:#d97706;color:#fff;font-size:15px;font-weight:700;cursor:pointer;">Save & Continue</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  const KEY_NAME = 'hp_user_name';
+  const KEY_PHOTO = 'hp_user_photo';
+
+  const modal = document.getElementById('onboarding-modal');
+  const nameInput = document.getElementById('user-name-input');
+  const photoInput = document.getElementById('user-photo-input');
+  const preview = document.getElementById('avatar-preview');
+  const saveBtn = document.getElementById('save-profile-btn');
+
+  let photoDataUrl = localStorage.getItem(KEY_PHOTO) || '';
+
+  function applyProfileHeader() {
+    const savedName = localStorage.getItem(KEY_NAME) || '';
+    const savedPhoto = localStorage.getItem(KEY_PHOTO) || '';
+    window.HinduPanchangUser = { name: savedName, photo: savedPhoto };
+    document.dispatchEvent(new CustomEvent('hp:profile-ready', { detail: window.HinduPanchangUser }));
+  }
+
+  photoInput.addEventListener('change', function () {
+    const file = photoInput.files && photoInput.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function (e) {
+      const img = new Image();
+      img.onload = function () {
+        const canvas = document.createElement('canvas');
+        const size = 256;
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        const minSide = Math.min(img.width, img.height);
+        const sx = (img.width - minSide) / 2;
+        const sy = (img.height - minSide) / 2;
+        ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+        photoDataUrl = canvas.toDataURL('image/jpeg', 0.82);
+        preview.src = photoDataUrl;
+        preview.style.display = 'block';
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  saveBtn.addEventListener('click', function () {
+    const name = (nameInput.value || '').trim();
+    if (!name) {
+      nameInput.focus();
+      alert('Please provide your name.');
+      return;
+    }
+    localStorage.setItem(KEY_NAME, name);
+    if (photoDataUrl) {
+      try {
+        localStorage.setItem(KEY_PHOTO, photoDataUrl);
+      } catch (err) {
+        console.warn('Photo storage limit reached:', err);
+      }
+    }
+    modal.style.display = 'none';
+    applyProfileHeader();
+  });
+
+  window.openHinduPanchangOnboarding = function () {
+    nameInput.value = localStorage.getItem(KEY_NAME) || '';
+    photoDataUrl = localStorage.getItem(KEY_PHOTO) || '';
+    if (photoDataUrl) {
+      preview.src = photoDataUrl;
+      preview.style.display = 'block';
+    }
+    modal.style.display = 'flex';
+  };
+
+  if (!localStorage.getItem(KEY_NAME)) {
+    modal.style.display = 'flex';
+  } else {
+    applyProfileHeader();
+  }
+})();
+</script>
+
 </html>
