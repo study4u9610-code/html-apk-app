@@ -37,6 +37,11 @@ jobs:
           npx cap init HinduPanchang com.study4u.hindupanchang --web-dir=www
           npx cap add android
           npx cap copy android
+      - name: Generate App Icons
+        run: |
+          if [ -f "icon.png" ]; then
+            npx @capacitor/assets generate --iconBackgroundColor '#FFFFFF' --iconBackgroundColorDark '#FFFFFF' --android
+          fi
 
       - name: Build Debug APK
         run: |
